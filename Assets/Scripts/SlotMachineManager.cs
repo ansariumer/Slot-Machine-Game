@@ -1,24 +1,27 @@
+
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections;
 using TMPro;
 
 public class SlotMachineManager : MonoBehaviour
 {
-    public Button spinButton; //Spin Button
-    
+    public Button spinButton;
+
     public ReelController reel_1;
     public ReelController reel_2;
     public ReelController reel_3;
-    
+
     public GameObject win;
     public GameObject lose;
     public GameObject noBalance;
-    
+
     public TextMeshProUGUI balanceText;
     public TextMeshProUGUI betText;
+
     [SerializeField] private int balance = 100;
     [SerializeField] private int bet = 10;
-    // [SerializeField] private int reward = 50;
+
     public Button add;
     public Button dec;
 
@@ -31,44 +34,55 @@ public class SlotMachineManager : MonoBehaviour
         UpdateBalanceUI();
         UpdateBetUI();
     }
-    
+
     public void SpinClicked()
     {
         win.SetActive(false);
         lose.SetActive(false);
         noBalance.SetActive(false);
-        
-        // Debug.Log("SPINNNNNNN !!!!!");
-        if (balance < bet) // Balance checking
+
+        if (balance < bet)
         {
             noBalance.SetActive(true);
             return;
         }
-        else
+
+        balance -= bet;
+        UpdateBalanceUI();
+
+        spinButton.interactable = false;
+        add.interactable = false;
+        dec.interactable = false;
+
+        StartCoroutine(SpinAllReel());
+    }
+
+    IEnumerator SpinAllReel()
+    {
+        reel_1.StartSpin();
+        reel_2.StartSpin();
+        reel_3.StartSpin();
+
+        yield return new WaitWhile(() =>
+            reel_1.IsSpinning() ||
+            reel_2.IsSpinning() ||
+            reel_3.IsSpinning()
+        );
+
+        Sprite symbol1 = reel_1.GetCenterSymbol();
+        Sprite symbol2 = reel_2.GetCenterSymbol();
+        Sprite symbol3 = reel_3.GetCenterSymbol();
+
+        if (symbol1 == symbol2 && symbol1 == symbol3)
         {
-            balance -= bet;
-            UpdateBalanceUI();
-        }
-
-        reel_1.SymbolSelection();
-        reel_2.SymbolSelection();
-        reel_3.SymbolSelection();
-
-        Sprite symbol1 = reel_1.ChosenSymbol();  // saves the current symbol
-        Sprite symbol2 = reel_2.ChosenSymbol();
-        Sprite symbol3 = reel_3.ChosenSymbol();
-
-        if (symbol1 == symbol2 && symbol1 == symbol3) // if all the reel display same symbol
-        {
-            lose.SetActive(false);
             win.SetActive(true);
-            Debug.Log("WINNNNN");
+            Debug.Log("WIN!");
 
             int reward = 0;
 
             if (bet >= 80)
             {
-                reward = 120; 
+                reward = 120;
             }
             else if (bet >= 50)
             {
@@ -82,52 +96,50 @@ public class SlotMachineManager : MonoBehaviour
             {
                 reward = 20;
             }
+
             balance += reward;
             UpdateBalanceUI();
         }
         else
         {
-            win.SetActive(false);
-            lose.SetActive(true);   
+            lose.SetActive(true);
             Debug.Log("LOSE");
         }
+
+        Debug.Log("All reels stopped!");
+
+        spinButton.interactable = true;
+        add.interactable = true;
+        dec.interactable = true;
     }
 
-    private void UpdateBalanceUI() //Updates the balance UI
+    private void UpdateBalanceUI()
     {
         balanceText.text = balance.ToString();
     }
-    
-    private void UpdateBetUI() //Updates the balance UI
+
+    private void UpdateBetUI()
     {
         betText.text = bet.ToString();
     }
 
-    public void Add() //This function add the bet value by 10
+    public void Add()
     {
-        if (bet < 100) // maximum bet can be 100
+        if (bet < 100)
         {
-            bet = Mathf.Min(bet + 10, 100); //returns the smaller value
+            bet = Mathf.Min(bet + 10, 100);
             Debug.Log("Add bet by 10");
-            UpdateBetUI();    
-        }
-        else
-        {
-            return;
+            UpdateBetUI();
         }
     }
 
     public void Dec()
     {
-        if (bet > 10) // minimum bet can be 10
+        if (bet > 10)
         {
             bet = Mathf.Max(bet - 10, 10);
             Debug.Log("Bet decreased by 10");
             UpdateBetUI();
-        }
-        else
-        {
-            return;
         }
     }
 }
